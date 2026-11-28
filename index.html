@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Adapted AI Scoring Trainer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AI Trainer">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#eef1f4;--paper:#fff;--ink:#18212b;--muted:#566170;--line:#d5dbe2;--accent:#0e7c6b;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#12171d;--paper:#1b222a;--ink:#e6ebf0;--muted:#9aa6b4;--line:#2e3843;--accent:#4fd1b5;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);
+  font:17px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px;width:min(440px,100%);display:grid;gap:14px}
+h1{font-size:1.35rem;margin:0;line-height:1.2}
+p{margin:0}.muted{color:var(--muted);font-size:.92rem}
+input[type=password],input[type=text]{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:11px 12px;min-height:48px;width:100%}
+label.chk{display:flex;gap:10px;align-items:center;font-size:.95rem}
+label.chk input{width:22px;height:22px}
+button{font:inherit;font-weight:700;border:0;border-radius:9px;min-height:48px;background:var(--accent);color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+.err{color:var(--bad);font-weight:700}
+img{width:64px;height:64px;border-radius:14px}
+</style>
+</head><body>
+<div class="card" id="card">
+  <img src="icons/icon-192.png" alt="">
+  <h1>Adapted AI Scoring Trainer</h1>
+  <p class="muted" id="msg">Loading…</p>
+</div>
+<script>
+window.__APP_VERSION="e0bd2398f2";
+(function(){
+"use strict";
+var PASS_KEY="ai.appPass";
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
+function b64(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+var blob=null;
+function getBlob(){if(blob)return Promise.resolve(blob);
+  return fetch("app.enc",{cache:"no-cache"}).catch(function(){return caches.match("app.enc",{ignoreSearch:true})})
+   .then(function(r){if(!r||!r.ok)throw new Error("fetch");return r.json()}).then(function(j){blob=j;return j})}
+function decrypt(pass){
+  return getBlob().then(function(j){
+    if(!window.crypto||!crypto.subtle)throw new Error("insecure");
+    return crypto.subtle.importKey("raw",new TextEncoder().encode(pass.normalize("NFC")),"PBKDF2",false,["deriveKey"])
+     .then(function(base){return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(j.salt),iterations:j.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"])})
+     .then(function(key){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64(j.iv)},key,b64(j.ct))})
+     .then(function(buf){return new TextDecoder().decode(buf)});
+  })}
+function launch(html){document.open();document.write(html);document.close()}
+function ask(errText){
+  var c=document.getElementById("card");
+  c.innerHTML='<img src="icons/icon-192.png" alt=""><h1>Adapted AI Scoring Trainer</h1>'+
+   '<p class="muted">Enter the lab passphrase to open the trainer. The transcripts are encrypted on this site.</p>'+
+   '<form id="f" style="display:grid;gap:12px"><input id="p" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Passphrase" placeholder="Passphrase">'+
+   '<label class="chk"><input type="checkbox" id="rem" checked> Remember on this iPad</label>'+
+   '<button id="go" type="submit">Open</button><p class="err" id="e" hidden></p></form>';
+  var e=document.getElementById("e");if(errText){e.textContent=errText;e.hidden=false}
+  document.getElementById("f").addEventListener("submit",function(ev){ev.preventDefault();
+    var p=document.getElementById("p").value.trim(),go=document.getElementById("go");if(!p)return;
+    go.disabled=true;go.textContent="Unlocking…";e.hidden=true;
+    decrypt(p).then(function(html){try{if(document.getElementById("rem").checked)localStorage.setItem(PASS_KEY,p);else localStorage.removeItem(PASS_KEY)}catch(x){}launch(html)},
+     function(err){go.disabled=false;go.textContent="Open";e.textContent=errMsg(err);e.hidden=false})});
+  document.getElementById("p").focus();
+}
+function errMsg(err){var m=err&&err.message;
+  if(m==="fetch")return "Could not load the app files. Connect to the internet once and reopen.";
+  if(m==="insecure")return "This page must be opened over https.";
+  return "That passphrase is not right."}
+var saved=null;try{saved=localStorage.getItem(PASS_KEY)}catch(e){}
+if(saved){decrypt(saved).then(launch,function(err){if(err&&err.message==="fetch"){document.getElementById("msg").textContent=errMsg(err)}else{try{localStorage.removeItem(PASS_KEY)}catch(x){}ask()}})}
+else{getBlob().then(function(){ask()},function(err){ask(errMsg(err))})}
+})();
+</script>
+</body></html>
