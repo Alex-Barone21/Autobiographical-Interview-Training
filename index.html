@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex,nofollow">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <style>
 :root{color-scheme:light dark;--bg:#eef1f4;--paper:#fff;--ink:#18212b;--muted:#566170;--line:#d5dbe2;--accent:#0e7c6b;--bad:#b3261e}
 @media (prefers-color-scheme:dark){:root{--bg:#12171d;--paper:#1b222a;--ink:#e6ebf0;--muted:#9aa6b4;--line:#2e3843;--accent:#4fd1b5;--bad:#ff8a80}}
@@ -31,12 +31,12 @@ img{width:64px;height:64px;border-radius:14px}
 </style>
 </head><body>
 <div class="card" id="card">
-  <img src="icons/icon-192.png" alt="">
+  <img src="icon-192.png" alt="">
   <h1>Adapted AI Scoring Trainer</h1>
   <p class="muted" id="msg">Loading…</p>
 </div>
 <script>
-window.__APP_VERSION="e0bd2398f2";
+window.__APP_VERSION="03db2e01b2";
 (function(){
 "use strict";
 var PASS_KEY="ai.appPass";
@@ -58,7 +58,7 @@ function decrypt(pass){
 function launch(html){document.open();document.write(html);document.close()}
 function ask(errText){
   var c=document.getElementById("card");
-  c.innerHTML='<img src="icons/icon-192.png" alt=""><h1>Adapted AI Scoring Trainer</h1>'+
+  c.innerHTML='<img src="icon-192.png" alt=""><h1>Adapted AI Scoring Trainer</h1>'+
    '<p class="muted">Enter the lab passphrase to open the trainer. The transcripts are encrypted on this site.</p>'+
    '<form id="f" style="display:grid;gap:12px"><input id="p" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Passphrase" placeholder="Passphrase">'+
    '<label class="chk"><input type="checkbox" id="rem" checked> Remember on this iPad</label>'+
